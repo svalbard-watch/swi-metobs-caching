@@ -22,8 +22,10 @@ FROM ghcr.io/svalbard-watch/swi-cron-base:1.0.0-py3.14
 ARG PYTHON_VERSION
 
 # Git (for the station configuration) needs root; the base image ends with USER swi.
+# The upgrade picks up Debian security fixes newer than the base image.
 USER root
 RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
     apt-get install -y --no-install-recommends git && \
     rm -rf /var/lib/apt/lists/*
 
