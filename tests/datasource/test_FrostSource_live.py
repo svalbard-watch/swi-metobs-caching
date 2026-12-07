@@ -7,6 +7,15 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 import pytest
 from source.datasource.FrostSource import FrostSource
 
+# These tests hit the real Frost API: opt-in with `pytest -m live` and a valid
+# SWI_FROST_API_KEY. The mocked equivalents live in test_FrostSource.py.
+pytestmark = [
+    pytest.mark.live,
+    pytest.mark.skipif(
+        not os.environ.get("SWI_FROST_API_KEY"), reason="SWI_FROST_API_KEY is not set"
+    ),
+]
+
 # Define test data
 TEST_STATIONS = [
     {
