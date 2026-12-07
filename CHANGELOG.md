@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.3.0...0.3.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **docker:** upgrade OS packages in the runtime image ([02a97c1](https://github.com/svalbard-watch/swi-metobs-caching/commit/02a97c1cab3aaca2c16f0abed8799fe1cd2e910a))
+* **holfuy:** keep zero readings and partial hours; raise test coverage to 95% and gate it ([e69d711](https://github.com/svalbard-watch/swi-metobs-caching/commit/e69d71177a4d93ad82a0269437f04e7fbefceff6))
+* **holfuy:** keep zero readings and partially reported hours ([990d552](https://github.com/svalbard-watch/swi-metobs-caching/commit/990d55247ec40b1dbaccd74a03dd20b7d0ee4b72))
+
 ## [0.3.0](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.2.0...0.3.0) (2026-11-21)
 
 
