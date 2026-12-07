@@ -208,10 +208,6 @@ def test_transform_timeseries_unreported_variable_is_nan(holfuy_source):
     assert df["windSpeed"].notna().all()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="bug: dropna() after resampling drops every hour in which any mapped variable is missing",
-)
 def test_resampled_series_keeps_hours_with_one_missing_variable(holfuy_source):
     no_humidity = {
         "measurements": [
@@ -223,10 +219,6 @@ def test_resampled_series_keeps_hours_with_one_missing_variable(holfuy_source):
     assert len(data["timeseries"]) == 4
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="bug: a reading of exactly 0 (0 degC, calm wind, north) is treated as missing",
-)
 def test_zero_readings_are_kept(holfuy_source):
     calm = {
         **LIVE,
@@ -235,6 +227,20 @@ def test_zero_readings_are_kept(holfuy_source):
     }
     ts = holfuy_source.transform_realtime_data(calm, "101")["timeseries"][0]
     assert (ts["airTemperature"], ts["windSpeed"], ts["windDirection"]) == (0.0, 0.0, 0)
+
+
+def test_zero_readings_are_kept_in_the_archive(holfuy_source):
+    archive = {"measurements": [_measurement("2025-01-01 10:00:00", 0.0, 0.0)]}
+    df = holfuy_source.transform_timeseries_data(
+        archive, "101", return_df=True, resample="AUTO"
+    )
+    assert (df["airTemperature"].iloc[0], df["windSpeed"].iloc[0]) == (0.0, 0.0)
+
+
+def test_missing_timestamp_is_an_error(holfuy_source):
+    assert (
+        holfuy_source.transform_realtime_data({**LIVE, "dateTime": ""}, "101") is None
+    )
 
 
 @pytest.mark.parametrize(

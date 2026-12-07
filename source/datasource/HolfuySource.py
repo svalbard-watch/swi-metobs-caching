@@ -159,17 +159,11 @@ class HolfuySource(DataSource):
                         + "Z"
                     )
                 else:
-                    raise ("No TimeStamp found in the API Answer")
+                    raise ValueError("No TimeStamp found in the API Answer")
 
                 for key, value in variable_mapping.items():
-                    if m.get(value):
-                        ts[key] = float(m[value])
-                    elif m.get(value.split("_")[0]) and m.get(value.split("_")[0]).get(
-                        value.split("_")[1]
-                    ):
-                        ts[key] = float(m[value.split("_")[0]][value.split("_")[1]])
-                    else:
-                        ts[key] = np.nan
+                    reading = self._reading(m, value)
+                    ts[key] = np.nan if reading is None else float(reading)
 
                 timeseries.append(ts)
 
@@ -196,7 +190,8 @@ class HolfuySource(DataSource):
             # Resample if required
             if resample != "AUTO" and not df.empty:
                 df = df.resample(resample).mean()
-                df.dropna(inplace=True)
+                # keep an hour as long as one variable has a value
+                df = df.dropna(how="all")
 
             # Return DataFrame or raw timeseries list
             if return_df:
@@ -210,6 +205,22 @@ class HolfuySource(DataSource):
         except Exception as e:
             self._handle_error(e)
             return None
+
+    @staticmethod
+    def _reading(record, name):
+        """
+        Value of a mapped variable in a Holfuy record, or None when it is absent.
+
+        "temperature" is read at the top level; "wind_speed" falls back to the
+        nested record["wind"]["speed"]. A reading of 0 is a valid value.
+        """
+        if record.get(name) is not None:
+            return record[name]
+        group, _, field = name.partition("_")
+        nested = record.get(group)
+        if field and isinstance(nested, dict):
+            return nested.get(field)
+        return None
 
     def transform_realtime_data(self, raw_data, station_id):
         """
@@ -236,17 +247,10 @@ class HolfuySource(DataSource):
                     + "Z"
                 )
             else:
-                raise ("No TimeStamp found in the API Answer")
+                raise ValueError("No TimeStamp found in the API Answer")
 
             for key, value in variable_mapping.items():
-                if raw_data.get(value):
-                    ts[key] = raw_data[value]
-                elif raw_data.get(value.split("_")[0]) and raw_data.get(
-                    value.split("_")[0]
-                ).get(value.split("_")[1]):
-                    ts[key] = raw_data[value.split("_")[0]][value.split("_")[1]]
-                else:
-                    ts[key] = None
+                ts[key] = self._reading(raw_data, value)
 
             # print(ts)
             return {"id": station_id, "timeseries": [ts]}
