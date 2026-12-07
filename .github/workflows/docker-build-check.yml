@@ -21,3 +21,10 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: swi-metobs-caching:ci
+
+      # The image runs: the job's modules and every dependency import in the runtime image,
+      # as the job user, so a package missing from the image fails here and not at the next run.
+      - name: Smoke test the image
+        run: docker run --rm --entrypoint python3 swi-metobs-caching:ci -c "import main; print('import ok')"
