@@ -1,277 +1,218 @@
-# import pytest
-# from unittest.mock import patch
-# import pandas as pd
-# import os
-# import sys
-# from datetime import datetime, timedelta
+# SPDX-FileCopyrightText: 2025 Louis Pauchet <louis.pauchet@insa-rouen.fr>
+# SPDX-License-Identifier:  EUPL-1.2
 
-# # Adjust the system path to include the parent directory of your project
-# sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")))
+"""
+Tests for the CSV-based IWOOSSource (GitHub-hosted IWOOS buoy dumps).
 
-# from source.datasource.IWOOSSource import IWOOSSource
+The ConfigHandler is mocked and pandas.read_csv is patched, so no config files
+or network access are involved.
+"""
 
-# # Define a fixture for the IWOOSSource instance
-# @pytest.fixture
-# def iwoos_source():
-#     return IWOOSSource(api_key='your_api_key')
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock, patch
 
-# # Test fetching station data
-# def test_fetch_station_data(iwoos_source):
-#     station_id = "2025_IWOOS_id4"
-#     data = iwoos_source.fetch_station_data(station_id)
-#     assert data == {}, "Should return an empty dict as IWOOS doesn't provide metadata"
+import pandas as pd
+import pytest
 
-# # Test fetching real-time data with mock
-# @patch('pandas.read_csv')
-# def test_fetch_realtime_data_offline(mock_read_csv, iwoos_source):
-#     # Setup mock data with datetime objects
-#     mock_gps_data = pd.DataFrame({
-#         'time': [datetime(2023, 1, 1, 0, 0, 0)],
-#         'lat': [60.0],
-#         'lon': [5.0]
-#     }).set_index('time')
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")))
 
-#     mock_wavestat_data = pd.DataFrame({
-#         'time': [datetime(2023, 1, 1, 0, 0, 0)],
-#         'pHs0': [1.0],
-#         'pT02': [2.0],
-#         'pT24': [3.0]
-#     }).set_index('time')
+from source.datasource.IWOOSSource import IWOOSSource  # noqa: E402
 
-#     mock_read_csv.side_effect = [mock_gps_data, mock_wavestat_data]
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     data = iwoos_source.fetch_realtime_data(station_id)
-
-#     # Assertions
-#     assert data is not None, "Should return transformed real-time data"
-#     assert "timeseries" in data, "Data should contain timeseries"
-
-# # Test fetching timeseries data with mock
-# @patch('pandas.read_csv')
-# def test_fetch_timeseries_data_offline(mock_read_csv, iwoos_source):
-#     # Setup mock data with datetime objects
-#     mock_gps_data = pd.DataFrame({
-#         'time': [datetime(2023, 1, 1, 0, 0, 0), datetime(2023, 1, 1, 1, 0, 0)],
-#         'lat': [60.0, 60.1],
-#         'lon': [5.0, 5.1]
-#     }).set_index('time')
-
-#     mock_wavestat_data = pd.DataFrame({
-#         'time': [datetime(2023, 1, 1, 0, 0, 0), datetime(2023, 1, 1, 1, 0, 0)],
-#         'pHs0': [1.0, 1.1],
-#         'pT02': [2.0, 2.1],
-#         'pT24': [3.0, 3.1]
-#     }).set_index('time')
-
-#     mock_read_csv.side_effect = [mock_gps_data, mock_wavestat_data]
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     start_time = "2023-01-01T00:00:00"
-#     end_time = "2023-01-01T01:00:00"
-#     data = iwoos_source.fetch_timeseries_data(station_id, start_time, end_time)
-
-#     # Assertions
-#     assert data is not None, "Should return transformed timeseries data"
-#     assert "timeseries" in data, "Data should contain timeseries"
-
-# # Test if station is online with mock
-# @patch('pandas.read_csv')
-# def test_is_station_online_offline(mock_read_csv, iwoos_source):
-#     # Setup mock data with datetime objects
-#     mock_gps_data = pd.DataFrame({
-#         'time': [datetime(2023, 1, 1, 0, 0, 0)],
-#         'lat': [60.0],
-#         'lon': [5.0]
-#     }).set_index('time')
-
-#     mock_wavestat_data = pd.DataFrame({
-#         'time': [datetime(2023, 1, 1, 0, 0, 0)],
-#         'pHs0': [1.0],
-#         'pT02': [2.0],
-#         'pT24': [3.0]
-#     }).set_index('time')
-
-#     mock_read_csv.side_effect = [mock_gps_data, mock_wavestat_data]
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     is_online = iwoos_source.is_station_online(station_id)
-
-#     # Assertions
-#     assert isinstance(is_online, bool), "Should return a boolean indicating if the station is online"
+STATION_ID = "2025_IWOOS_id4"
+VARIABLES = {"waveHeight": "pHs0", "wavePeriodLow": "pT02", "wavePeriodHigh": "pT24"}
 
 
-# # Test handling of read_csv error for real-time data
-# @patch('pandas.read_csv')
-# def test_fetch_realtime_data_read_csv_error(mock_read_csv, iwoos_source):
-#     # Simulate an IOError when reading CSV
-#     mock_read_csv.side_effect = IOError("Unable to read CSV file")
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     data = iwoos_source.fetch_realtime_data(station_id)
-
-#     # Assertions
-#     assert data is None, "Should return None when an error occurs during CSV read"
-
-# # Test handling of read_csv error for timeseries data
-# @patch('pandas.read_csv')
-# def test_fetch_timeseries_data_read_csv_error(mock_read_csv, iwoos_source):
-#     # Simulate an IOError when reading CSV
-#     mock_read_csv.side_effect = IOError("Unable to read CSV file")
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     start_time = "2023-01-01T00:00:00"
-#     end_time = "2023-01-01T01:00:00"
-#     data = iwoos_source.fetch_timeseries_data(station_id, start_time, end_time)
-
-#     # Assertions
-#     assert data is None, "Should return None when an error occurs during CSV read"
-
-# # Test handling of read_csv error for station online check
-# @patch('pandas.read_csv')
-# def test_is_station_online_read_csv_error(mock_read_csv, iwoos_source):
-#     # Simulate an IOError when reading CSV
-#     mock_read_csv.side_effect = IOError("Unable to read CSV file")
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     is_online = iwoos_source.is_station_online(station_id)
-
-#     # Assertions
-#     assert is_online is False, "Should return False when an error occurs during CSV read"
+@pytest.fixture
+def iwoos_source():
+    source = IWOOSSource()
+    source.config = MagicMock()
+    # A fresh dict per call: the source mutates the mapping it gets back.
+    source.config.get_variable.side_effect = lambda _id: dict(VARIABLES)
+    return source
 
 
-# # Test fetching timeseries data with return_df option
-# @patch('pandas.read_csv')
-# def test_fetch_timeseries_data_return_df(mock_read_csv, iwoos_source):
-#     # Setup mock data with datetime objects
-#     mock_gps_data = pd.DataFrame({
-#         'time': [datetime(2023, 1, 1, 0, 0, 0), datetime(2023, 1, 1, 1, 0, 0)],
-#         'lat': [60.0, 60.1],
-#         'lon': [5.0, 5.1]
-#     }).set_index('time')
-
-#     mock_wavestat_data = pd.DataFrame({
-#         'time': [datetime(2023, 1, 1, 0, 0, 0), datetime(2023, 1, 1, 1, 0, 0)],
-#         'pHs0': [1.0, 1.1],
-#         'pT02': [2.0, 2.1],
-#         'pT24': [3.0, 3.1]
-#     }).set_index('time')
-
-#     mock_read_csv.side_effect = [mock_gps_data, mock_wavestat_data]
-
-#     # Call the method with return_df=True
-#     station_id = "2025_IWOOS_id4"
-#     start_time = "2023-01-01T00:00:00"
-#     end_time = "2023-01-01T01:00:00"
-#     data = iwoos_source.fetch_timeseries_data(station_id, start_time, end_time, return_df=True)
-
-#     # Assertions
-#     assert isinstance(data, pd.DataFrame), "Should return a DataFrame when return_df is True"
-#     assert not data.empty, "Returned DataFrame should not be empty"
-
-# # Test handling of error when fetch_realtime_data returns None
-# @patch('source.datasource.IWOOSSource.IWOOSSource.fetch_realtime_data')
-# def test_is_station_online_fetch_error(mock_fetch_realtime_data, iwoos_source):
-#     # Simulate fetch_realtime_data returning None
-#     mock_fetch_realtime_data.return_value = None
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     is_online = iwoos_source.is_station_online(station_id)
-
-#     # Assertions
-#     assert is_online is False, "Should return False when fetch_realtime_data returns None"
-
-# # Test handling of missing timeseries in data
-# @patch('source.datasource.IWOOSSource.IWOOSSource.fetch_realtime_data')
-# def test_is_station_online_missing_timeseries(mock_fetch_realtime_data, iwoos_source):
-#     # Simulate fetch_realtime_data returning data without timeseries
-#     mock_fetch_realtime_data.return_value = {"some_key": "some_value"}
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     is_online = iwoos_source.is_station_online(station_id)
-
-#     # Assertions
-#     assert is_online is False, "Should return False when timeseries is missing in data"
-
-# # Test handling of empty timeseries
-# @patch('source.datasource.IWOOSSource.IWOOSSource.fetch_realtime_data')
-# def test_is_station_online_empty_timeseries(mock_fetch_realtime_data, iwoos_source):
-#     # Simulate fetch_realtime_data returning data with empty timeseries
-#     mock_fetch_realtime_data.return_value = {"timeseries": []}
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     is_online = iwoos_source.is_station_online(station_id)
-
-#     # Assertions
-#     assert is_online is False, "Should return False when timeseries is empty"
-
-# # Test handling of missing timestamp in timeseries entry
-# @patch('source.datasource.IWOOSSource.IWOOSSource.fetch_realtime_data')
-# def test_is_station_online_missing_timestamp(mock_fetch_realtime_data, iwoos_source):
-#     # Simulate fetch_realtime_data returning data with missing timestamp
-#     mock_fetch_realtime_data.return_value = {
-#         "timeseries": [{"location": {"lat": 60.0, "lon": 5.0}}]
-#     }
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     is_online = iwoos_source.is_station_online(station_id)
-
-#     # Assertions
-#     assert is_online is False, "Should return False when timestamp is missing in timeseries entry"
-
-# # Test handling of invalid timestamp format
-# @patch('source.datasource.IWOOSSource.IWOOSSource.fetch_realtime_data')
-# def test_is_station_online_invalid_timestamp(mock_fetch_realtime_data, iwoos_source):
-#     # Simulate fetch_realtime_data returning data with invalid timestamp format
-#     mock_fetch_realtime_data.return_value = {
-#         "timeseries": [{
-#             "timestamp": "invalid_timestamp_format",
-#             "location": {"lat": 60.0, "lon": 5.0}
-#         }]
-#     }
-
-#     # Call the method
-#     station_id = "2025_IWOOS_id4"
-#     is_online = iwoos_source.is_station_online(station_id)
-
-#     # Assertions
-#     assert is_online is False, "Should return False when timestamp format is invalid"
+def _frame(times, **columns):
+    return pd.DataFrame(columns, index=pd.DatetimeIndex(times, name="time"))
 
 
-# # Test station considered online due to recent timestamp
-# @patch('pandas.read_csv')
-# def test_is_station_online_recent_timestamp(mock_read_csv, iwoos_source):
-#     # Setup mock data with a recent timestamp
-#     recent_time = datetime.utcnow() - timedelta(minutes=10)  # 10 minutes ago
-#     mock_gps_data = pd.DataFrame({
-#         'time': [recent_time],
-#         'lat': [60.0],
-#         'lon': [5.0]
-#     }).set_index('time')
+@pytest.fixture
+def raw_data():
+    times = [
+        datetime(2025, 1, 1, 0, 0),
+        datetime(2025, 1, 1, 0, 30),
+        datetime(2025, 1, 1, 1, 0),
+    ]
+    return _frame(
+        times,
+        pHs0=[1.0, 2.0, 3.0],
+        pT02=[4.0, 5.0, 6.0],
+        pT24=[7.0, 8.0, 9.0],
+        lat=[78.1234567, 78.2, 78.3],
+        lon=[15.1234567, 15.2, 15.3],
+    )
 
-#     mock_wavestat_data = pd.DataFrame({
-#         'time': [recent_time],
-#         'pHs0': [1.0],
-#         'pT02': [2.0],
-#         'pT24': [3.0]
-#     }).set_index('time')
 
-#     mock_read_csv.side_effect = [mock_gps_data, mock_wavestat_data]
+def test_fetch_station_data_is_empty(iwoos_source):
+    assert iwoos_source.fetch_station_data(STATION_ID) == {}
 
-#     # Call the method with a max_inactive_minutes that is greater than the age of the timestamp
-#     station_id = "2025_IWOOS_id4"
-#     max_inactive_minutes = 30  # 30 minutes threshold
-#     is_online = iwoos_source.is_station_online(station_id, max_inactive_minutes)
 
-#     # Assertions
-#     assert is_online is True, "Should return True when the latest timestamp is recent enough"
+def test_open_data_joins_gps_onto_wave_stats():
+    gps = _frame(
+        [datetime(2025, 1, 1, 0, 0), datetime(2025, 1, 1, 1, 0)],
+        lat=[78.0, 79.0],
+        lon=[15.0, 16.0],
+    )
+    waves = _frame([datetime(2025, 1, 1, 0, 30)], pHs0=[1.5], pT02=[2.5], pT24=[3.5])
+    with patch(
+        "source.datasource.IWOOSSource.pd.read_csv", side_effect=[gps, waves]
+    ) as read:
+        result = IWOOSSource().open_data(STATION_ID)
+
+    urls = [call.args[0] for call in read.call_args_list]
+    assert urls[0].endswith(f"{STATION_ID}_data/main/gps_data_{STATION_ID}.csv")
+    assert urls[1].endswith(f"{STATION_ID}_data/main/wavestat_data_{STATION_ID}.csv")
+    # One row per wave record, with the position interpolated between the GPS fixes.
+    assert list(result.index) == [pd.Timestamp("2025-01-01 00:30")]
+    assert result.loc["2025-01-01 00:30", "lat"] == pytest.approx(78.5)
+    assert result.loc["2025-01-01 00:30", "lon"] == pytest.approx(15.5)
+    assert result.loc["2025-01-01 00:30", "pHs0"] == 1.5
+
+
+def test_fetch_realtime_data_returns_latest_record(iwoos_source, raw_data):
+    with patch.object(iwoos_source, "open_data", return_value=raw_data):
+        data = iwoos_source.fetch_realtime_data(STATION_ID)
+
+    assert data["id"] == STATION_ID
+    (obs,) = data["timeseries"]
+    assert obs["timestamp"] == "2025-01-01T01:00:00.000Z"
+    assert obs["location"] == {"lat": 78.3, "lon": 15.3}
+    assert obs["waveHeight"] == 3.0
+    assert obs["wavePeriodLow"] == 6.0
+    assert obs["wavePeriodHigh"] == 9.0
+
+
+def test_transform_realtime_data_marks_unroundable_values_na(iwoos_source, raw_data):
+    raw_data["pT24"] = raw_data["pT24"].astype(object)
+    raw_data.loc[raw_data.index.max(), "pT24"] = "broken"
+    data = iwoos_source.transform_realtime_data(raw_data, STATION_ID)
+    assert data["timeseries"][0]["wavePeriodHigh"] == "NA"
+    assert data["timeseries"][0]["waveHeight"] == 3.0
+
+
+def test_transform_realtime_data_unknown_column_is_na(iwoos_source, raw_data):
+    iwoos_source.config.get_variable.side_effect = lambda _id: {
+        "missing": "not_a_column"
+    }
+    data = iwoos_source.transform_realtime_data(raw_data, STATION_ID)
+    assert data["timeseries"][0]["missing"] == "NA"
+
+
+def test_transform_realtime_data_empty_record_returns_none(iwoos_source):
+    # A record without columns has no position: the lookup fails and the error path returns None
+    empty = pd.DataFrame(index=pd.DatetimeIndex([datetime(2025, 1, 1)], name="time"))
+    assert iwoos_source.transform_realtime_data(empty, STATION_ID) is None
+
+
+def test_fetch_realtime_data_handles_errors(iwoos_source):
+    with patch.object(iwoos_source, "open_data", side_effect=OSError("404")):
+        assert iwoos_source.fetch_realtime_data(STATION_ID) is None
+
+
+def test_fetch_timeseries_data_slices_and_resamples(iwoos_source, raw_data):
+    with patch.object(iwoos_source, "open_data", return_value=raw_data):
+        data = iwoos_source.fetch_timeseries_data(
+            STATION_ID, "2025-01-01T00:00", "2025-01-01T00:59"
+        )
+
+    assert data["id"] == STATION_ID
+    # 00:00 and 00:30 fall in the window and are averaged into one hourly row
+    (row,) = data["timeseries"]
+    assert row["timestamp"] == "2025-01-01T00:00:00.000Z"
+    assert row["waveHeight"] == pytest.approx(1.5)
+    assert row["location"] == {
+        "lat": 78.1617,
+        "lon": 15.1617,
+    }  # mean, rounded to 4 decimals
+
+
+def test_fetch_timeseries_data_return_df_renames_columns(iwoos_source, raw_data):
+    with patch.object(iwoos_source, "open_data", return_value=raw_data):
+        df = iwoos_source.fetch_timeseries_data(
+            STATION_ID, "2025-01-01T00:00", "2025-01-01T01:00", return_df=True
+        )
+    assert isinstance(df, pd.DataFrame)
+    assert {
+        "waveHeight",
+        "wavePeriodLow",
+        "wavePeriodHigh",
+        "latitude",
+        "longitude",
+    } <= set(df.columns)
+    assert len(df) == 2  # 00:00 and 01:00 hourly bins
+
+
+def test_transform_timeseries_data_auto_keeps_raw_rows(iwoos_source, raw_data):
+    df = iwoos_source.transform_timeseries_data(
+        raw_data, STATION_ID, return_df=True, resample="AUTO"
+    )
+    assert len(df) == 3
+    assert list(df["waveHeight"]) == [1.0, 2.0, 3.0]
+
+
+def test_transform_timeseries_data_empty_frame_is_not_resampled(iwoos_source, raw_data):
+    df = iwoos_source.transform_timeseries_data(
+        raw_data.iloc[0:0], STATION_ID, return_df=True
+    )
+    assert df.empty
+    assert "waveHeight" in df.columns
+
+
+def test_transform_timeseries_data_handles_errors(iwoos_source):
+    iwoos_source.config.get_variable.side_effect = KeyError(STATION_ID)
+    assert iwoos_source.transform_timeseries_data(pd.DataFrame(), STATION_ID) is None
+
+
+def test_fetch_timeseries_data_handles_errors(iwoos_source):
+    with patch.object(iwoos_source, "open_data", side_effect=OSError("down")):
+        assert iwoos_source.fetch_timeseries_data(STATION_ID, "a", "b") is None
+
+
+def _iso(dt):
+    return dt.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+@pytest.mark.parametrize(
+    "realtime, expected",
+    [
+        (None, False),
+        ({"timeseries": []}, False),
+        ({}, False),
+        ({"timeseries": [{"waveHeight": 1}]}, False),
+        ({"timeseries": [{"timestamp": "not-a-date"}]}, False),
+    ],
+    ids=[
+        "no-data",
+        "empty-timeseries",
+        "missing-timeseries",
+        "no-timestamp",
+        "bad-timestamp",
+    ],
+)
+def test_is_station_online_offline_cases(iwoos_source, realtime, expected):
+    with patch.object(iwoos_source, "fetch_realtime_data", return_value=realtime):
+        assert iwoos_source.is_station_online(STATION_ID) is expected
+
+
+def test_is_station_online_recent_and_old(iwoos_source):
+    now = datetime.now(timezone.utc)
+    recent = {"timeseries": [{"timestamp": _iso(now - timedelta(minutes=10))}]}
+    old = {"timeseries": [{"timestamp": _iso(now - timedelta(minutes=500))}]}
+    with patch.object(iwoos_source, "fetch_realtime_data", return_value=recent):
+        assert iwoos_source.is_station_online(STATION_ID) is True
+    with patch.object(iwoos_source, "fetch_realtime_data", return_value=old):
+        assert iwoos_source.is_station_online(STATION_ID) is False
+        assert (
+            iwoos_source.is_station_online(STATION_ID, max_inactive_minutes=600) is True
+        )

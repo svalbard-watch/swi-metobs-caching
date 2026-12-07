@@ -14,3 +14,6 @@ static/maps/managed/*
 private
 docker_volume/*
 .env
+
+# written by prepare-config.sh and the tests/conftest.py config fixture
+config/stations/
