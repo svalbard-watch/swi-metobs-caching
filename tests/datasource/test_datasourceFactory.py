@@ -118,3 +118,36 @@ def test_get_datasource_unknown_datasource_fallback(mock_logger, mock_config_han
     mock_logger.info.assert_any_call(
         "Datasource identified for station_unknown: FrostSource"
     )
+
+
+@pytest.mark.parametrize(
+    "metadata", [{"type": "mobile"}, {"datasource": "Nope", "type": "mobile"}]
+)
+def test_get_datasource_unknown_mobile_falls_back_to_frost_boat(
+    mock_logger, mock_config_handler, metadata
+):
+    from source.datasource.FrostBoatSource import FrostBoatSource
+
+    mock_config_handler.get_metadata.return_value = metadata
+    datasource = get_datasource("SN77051")
+    assert isinstance(datasource, FrostBoatSource)
+    mock_logger.info.assert_any_call(
+        "Datasource identified for SN77051: FrostBoatSource"
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "FrostBoatSource",
+        "HolfuySource",
+        "IWOOSSource",
+        "IWOOSNetcdfSource",
+        "UNISPortalSource",
+    ],
+)
+def test_get_datasource_every_registered_source(mock_logger, mock_config_handler, name):
+    from source.datasource.datasourceFactory import DATASOURCE_MAPPING
+
+    mock_config_handler.get_metadata.return_value = {"datasource": name}
+    assert type(get_datasource("st")) is DATASOURCE_MAPPING[name]
