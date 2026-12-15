@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.3.2...0.3.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump svalbard-watch/swi-cron-base ([#56](https://github.com/svalbard-watch/swi-metobs-caching/issues/56)) ([e378e33](https://github.com/svalbard-watch/swi-metobs-caching/commit/e378e330aa7dc02faf67c87bbd76dc1378c76dd7))
+
 ## [0.3.2](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.3.1...0.3.2) (2026-12-08)
 
 
