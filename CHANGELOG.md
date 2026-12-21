@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.4](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.3.3...0.3.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* **docker:** rebuild the image for OS security fixes ([0cb5aad](https://github.com/svalbard-watch/swi-metobs-caching/commit/0cb5aad01dc7598961cde7aea0940e2ee470d9c3))
+* **docker:** rebuild the image for OS security fixes ([f9bcbff](https://github.com/svalbard-watch/swi-metobs-caching/commit/f9bcbffcb259505727cf4e088a8510ee37193ee9))
+
 ## [0.3.3](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.3.2...0.3.3) (2026-12-14)
 
 
