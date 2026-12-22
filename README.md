@@ -127,6 +127,11 @@ and no unit conversion.
   - `SWI_FROST_API_KEY`
   - `SWI_UNIS_PORTAL_URL` (optional): default portal base URL for `UNISPortalSource` when a
     station has no `url`; defaults to `https://observations.unis.no/catalog`.
+  - `SWI_METOBS_MONITORING_ENDPOINT` (optional): a monitoring URL (an uptime check that
+    expects a ping every few minutes) the job calls once, with a GET, at the end of a run that
+    reached at least one station. A run that fails, or reaches no station, sends nothing, so
+    the monitoring service raises the alert while the old data stays online. A failed ping is
+    logged and does not fail the job. The URL is not logged, as it often holds a token.
   If not running in a docker container, the env variables are loaded from a .env at the root of the project.
 - **Volume Mapping:** A volume should be mapped to the data folder (exact path to be determined).
 - **Unit Testing** Most of the code is shipped with unit test from the legacy project but it have not yet been updated.
