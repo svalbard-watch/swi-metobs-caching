@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.3.4...0.4.0) (2026-12-25)
+
+
+### Features
+
+* ping a monitoring endpoint after each successful run ([dbbf3c1](https://github.com/svalbard-watch/swi-metobs-caching/commit/dbbf3c1065dba713249a36c4996588725a845be5))
+* ping a monitoring endpoint after each successful run ([a7ced30](https://github.com/svalbard-watch/swi-metobs-caching/commit/a7ced30d85002a93d30eddfb9c2924712533c496)), refs [#62](https://github.com/svalbard-watch/swi-metobs-caching/issues/62)
+
+
+### Bug Fixes
+
+* **deps:** bump svalbard-watch/swi-cron-base ([#60](https://github.com/svalbard-watch/swi-metobs-caching/issues/60)) ([0f913f1](https://github.com/svalbard-watch/swi-metobs-caching/commit/0f913f1afda20fdf1fc102f7ea4d296214f6c129))
+
 ## [0.3.4](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.3.3...0.3.4) (2026-12-21)
 
 
