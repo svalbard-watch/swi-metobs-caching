@@ -37,8 +37,9 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 # they are neither exposed nor flagged by image scanners. The base image has none of them.
 RUN python -m pip uninstall -y pip setuptools wheel 2>/dev/null || true
 
-# prepare-config.sh clones the station configuration into ./config and the job writes into two
-# volumes. Create the mount points owned by the job user: an empty named volume inherits the
+# prepare-config.sh clones the station configuration into ./config and copies it into
+# ./data/__swi-config__, and the job writes into two volumes. With a tmpfs on those two folders and
+# on /tmp, the container runs with a read-only root filesystem. Create the mount points owned by the job user: an empty named volume inherits the
 # ownership of the directory it is mounted on, so a fresh volume is writable without any
 # runtime chown.
 RUN mkdir -p /swi/data/historical /swi/data/realtime \

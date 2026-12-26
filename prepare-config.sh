@@ -5,17 +5,17 @@
 
 REPO_URL="https://github.com/svalbard-watch/swi-metobs-station-configuration.git"
 FOLDER_NAME="config"
-OTHER_CONFIG="/swi/data/__swi-config__"
+OTHER_CONFIG="${SWI_STATION_CONFIG_COPY:-/swi/data/__swi-config__}"
 
-INITIAL_DIR=$(pwd)
-
-if [ -d "$FOLDER_NAME" ]; then
-    echo "Folder '$FOLDER_NAME' exists. Pulling the latest changes..."
-    cd "$FOLDER_NAME" || exit 1
-    git pull origin main || echo "git pull failed; continuing with the configuration on disk"
-    cd "$INITIAL_DIR" || exit 1
+# The folder can be an empty mount (a tmpfs, when the root filesystem is read-only), so look for
+# the repository in it, not for the folder. Such a mount belongs to root, and git only works in
+# another user's folder when it is named as safe.
+if [ -d "$FOLDER_NAME/.git" ]; then
+    echo "Folder '$FOLDER_NAME' has the configuration. Pulling the latest changes..."
+    git -c safe.directory="$PWD/$FOLDER_NAME" -C "$FOLDER_NAME" pull origin main \
+        || echo "git pull failed; continuing with the configuration on disk"
 else
-    echo "Folder '$FOLDER_NAME' does not exist. Cloning the repository..."
+    echo "Folder '$FOLDER_NAME' has no configuration yet. Cloning the repository..."
     git clone "$REPO_URL" "$FOLDER_NAME" || exit 1
 fi
 
