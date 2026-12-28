@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.4.0...0.4.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** bump the weekly-deps group with 3 updates ([#65](https://github.com/svalbard-watch/swi-metobs-caching/issues/65)) ([8787259](https://github.com/svalbard-watch/swi-metobs-caching/commit/878725938ba5668b6861f8b4a4a8d41d98a74d78))
+
 ## [0.4.0](https://github.com/svalbard-watch/swi-metobs-caching/compare/0.3.4...0.4.0) (2026-12-25)
 
 
