@@ -404,3 +404,84 @@ def test_is_station_online_invalid_timestamp(frost_source):
             is False
         )
         frost_source.logger.error.assert_called()
+
+
+def _hour(hour, *observations):
+    return {
+        "referenceTime": f"2027-01-01T{hour:02d}:00:00Z",
+        "observations": [
+            {"elementId": element, "value": value}
+            | ({"level": {"unit": "cm", "value": level}} if level else {})
+            for element, value, level in observations
+        ],
+    }
+
+
+def test_timeseries_keeps_hours_with_one_missing_variable(frost_source):
+    """A sensor that rarely reports must not remove the hours of the others."""
+    frost_source.config.get_variable.return_value = {
+        "airTemperature": "air_temperature",
+        "surfaceSnowThickness": "surface_snow_thickness",
+    }
+    raw_data = {
+        "data": [
+            _hour(0, ("air_temperature", -5.0, None)),
+            _hour(
+                1, ("air_temperature", -6.0, None), ("surface_snow_thickness", 7, None)
+            ),
+            # nothing at 02:00
+            _hour(3, ("air_temperature", -7.0, None)),
+        ]
+    }
+
+    result = frost_source.transform_timeseries_data(raw_data, "SN99754")
+
+    assert result["timeseries"] == [
+        {"timestamp": "2027-01-01T00:00:00.000Z", "airTemperature": -5.0},
+        {
+            "timestamp": "2027-01-01T01:00:00.000Z",
+            "airTemperature": -6.0,
+            "surfaceSnowThickness": 7.0,
+        },
+        {"timestamp": "2027-01-01T03:00:00.000Z", "airTemperature": -7.0},
+    ]
+
+
+SOIL_MAPPING = {"soilTemperature": "soil_temperature@5", "soilMoisture": None}
+SOIL_DATA = {
+    "data": [
+        _hour(0, ("soil_temperature", -5.9, 10), ("soil_temperature", -8.1, 5)),
+        _hour(1, ("soil_temperature", -8.3, 5), ("soil_temperature", -6.0, 10)),
+    ]
+}
+
+
+def test_timeseries_reads_the_mapped_depth(frost_source):
+    frost_source.config.get_variable.return_value = SOIL_MAPPING
+    result = frost_source.transform_timeseries_data(SOIL_DATA, "SN99874")
+    assert [p["soilTemperature"] for p in result["timeseries"]] == [-8.1, -8.3]
+
+
+def test_realtime_reads_the_mapped_depth(frost_source):
+    frost_source.config.get_variable.return_value = SOIL_MAPPING
+    result = frost_source.transform_realtime_data(SOIL_DATA, "SN99874")
+    assert result["timeseries"] == [
+        {"timestamp": "2027-01-01T01:00:00.000Z", "soilTemperature": -8.3}
+    ]
+
+
+@patch("requests.Session.get")
+def test_request_names_the_element_without_its_depth(mock_get, frost_source):
+    frost_source.config.get_variable.return_value = {
+        "airTemperature": "air_temperature",
+        "soilTemperature": "soil_temperature@5",
+        "deepSoilTemperature": "soil_temperature@100",
+        "soilMoisture": None,
+    }
+    mock_get.return_value.json.return_value = {"data": []}
+
+    frost_source.fetch_realtime_data("SN99874")
+    frost_source.fetch_timeseries_data("SN99874", "2027-01-01", "2027-01-02")
+
+    requested = [call.kwargs["params"]["elements"] for call in mock_get.call_args_list]
+    assert requested == ["air_temperature,soil_temperature"] * 2

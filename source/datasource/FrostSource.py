@@ -56,6 +56,40 @@ class FrostSource(DataSource):
             self._handle_error(e)
             return None
 
+    @staticmethod
+    def _split_element(mapped):
+        """
+        Split a mapped element into its Frost name and its depth.
+
+        "soil_temperature@5" selects the series measured 5 cm below the surface;
+        a name without "@" accepts every level.
+        """
+        element, _, level = mapped.partition("@")
+        return element, float(level) if level else None
+
+    @classmethod
+    def _requested_elements(cls, variable_mapping):
+        """Comma-separated Frost elements to request, without their depth."""
+        elements = [
+            cls._split_element(mapped)[0]
+            for mapped in variable_mapping.values()
+            if mapped is not None
+        ]
+        return ",".join(dict.fromkeys(elements))
+
+    @classmethod
+    def _variable_for(cls, observation, variable_mapping):
+        """Name of the variable an observation belongs to, or None if not mapped."""
+        for name, mapped in variable_mapping.items():
+            if mapped is None:
+                continue
+            element, level = cls._split_element(mapped)
+            if element != observation.get("elementId"):
+                continue
+            if level is None or level == (observation.get("level") or {}).get("value"):
+                return name
+        return None
+
     def fetch_realtime_data(self, station_id):
         """
         Retrieve real-time weather data for a specific station.
@@ -69,15 +103,11 @@ class FrostSource(DataSource):
         """
         endpoint = f"{self.BASE_URL}/observations/v0.jsonld"
 
-        stations_variable = self.config.get_variable(station_id)
-        variables = []
-        for var in stations_variable:
-            if stations_variable[var] is not None:
-                variables.append(stations_variable[var])
+        elements = self._requested_elements(self.config.get_variable(station_id))
 
         params = {
             "sources": station_id,
-            "elements": ",".join(variables),
+            "elements": elements,
             "referencetime": "latest",
             # "maxage": "PT1H"  # Last hour
         }
@@ -109,15 +139,11 @@ class FrostSource(DataSource):
         """
         endpoint = f"{self.BASE_URL}/observations/v0.jsonld"
 
-        stations_variable = self.config.get_variable(station_id)
-        variables = []
-        for var in stations_variable:
-            if stations_variable[var] is not None:
-                variables.append(stations_variable[var])
+        elements = self._requested_elements(self.config.get_variable(station_id))
 
         params = {
             "sources": station_id,
-            "elements": ",".join(variables),
+            "elements": elements,
             "referencetime": f"{start_time}/{end_time}",
         }
         try:
@@ -161,11 +187,7 @@ class FrostSource(DataSource):
                 # Initialize a dictionary for each timestamp
                 record = {"timestamp": source.get("referenceTime")}
                 for obs in source.get("observations", []):
-                    element_id = obs.get("elementId")
-                    variable_name = next(
-                        (k for k, v in variable_mapping.items() if v == element_id),
-                        None,
-                    )
+                    variable_name = self._variable_for(obs, variable_mapping)
                     if variable_name:
                         record[variable_name] = obs.get("value")
                         timeseries.append(record)
@@ -181,7 +203,8 @@ class FrostSource(DataSource):
             # Resample if required
             if resample != "AUTO" and not df.empty:
                 df = df.resample(resample).mean()
-                df.dropna(inplace=True)
+                # keep an hour as long as one variable has a value
+                df = df.dropna(how="all")
 
             # Return DataFrame or raw timeseries list
             if return_df:
@@ -231,12 +254,8 @@ class FrostSource(DataSource):
 
                 # Collect observations
                 for obs in source.get("observations", []):
-                    element_id = obs.get("elementId")
                     value = obs.get("value")
-                    var = next(
-                        (k for k, v in variable_mapping.items() if v == element_id),
-                        None,
-                    )
+                    var = self._variable_for(obs, variable_mapping)
 
                     if var is not None:
                         # Store the observation if it's the latest for the variable
