@@ -8,6 +8,9 @@ import re
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")))
 
 from abc import ABC, abstractmethod
+
+import pandas as pd
+
 from source.logger.logger import Logger
 from source.configHandler.confighandler import ConfigHandler
 
@@ -141,7 +144,8 @@ class DataSource(ABC):
 
     def df_to_timeserie(self, df):
         """
-        Convert a DataFrame to a list of time series observations.
+        Convert a DataFrame to a list of time series observations. A missing value
+        is left out of its observation: NaN is not valid JSON.
 
         Args:
             df (pd.DataFrame): Input DataFrame where the index is the timestamp.
@@ -159,6 +163,8 @@ class DataSource(ABC):
                     "timestamp": index.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
                 }  # Use the index as the timestamp
                 for key in keys:
+                    if pd.isna(row[key]):
+                        continue
                     if key == "latitude":
                         lat = row.get(key, None)
                     elif key == "longitude":

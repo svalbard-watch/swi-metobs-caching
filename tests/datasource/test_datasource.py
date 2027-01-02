@@ -143,6 +143,18 @@ def test_df_to_timeserie(data_source):
     assert result == expected_result
 
 
+def test_df_to_timeserie_leaves_out_missing_values(data_source):
+    """NaN is not valid JSON, so a missing value has no key."""
+    df = pd.DataFrame(
+        {"airTemperature": [-5.4, float("nan")], "windSpeed": [float("nan"), 6.1]},
+        index=pd.to_datetime(["2025-02-08T17:00:00", "2025-02-08T18:00:00"]),
+    )
+    assert data_source.df_to_timeserie(df) == [
+        {"timestamp": "2025-02-08T17:00:00.000Z", "airTemperature": -5.4},
+        {"timestamp": "2025-02-08T18:00:00.000Z", "windSpeed": 6.1},
+    ]
+
+
 # Test for handling latitude and longitude
 def test_df_to_timeserie_with_location(data_source):
     """Test conversion of DataFrame with latitude and longitude to time series observations."""
